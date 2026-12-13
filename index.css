@@ -1,0 +1,39 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --bg-main: #071426;
+    --bg-secondary: #0D1D33;
+    --bg-card: #122943;
+    --accent-primary: #267BFF;
+    --accent-secondary: #65B5FF;
+    --text-primary: #FFFFFF;
+    --text-secondary: #A8B8CC;
+  }
+
+  html {
+    font-family: 'Plus Jakarta Sans', 'Noto Sans Bengali', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: #071426;
+    color: #FFFFFF;
+    scroll-behavior: smooth;
+  }
+
+  .font-reader {
+    font-family: 'Source Serif 4', 'Noto Serif Bengali', 'Noto Serif Devanagari', Georgia, serif;
+  }
+
+  .font-mono-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Custom subtle scrollbars for horizontal carousels */
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}

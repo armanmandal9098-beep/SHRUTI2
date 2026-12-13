@@ -1,0 +1,362 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admin_users/$(request.auth.uid)) ||
+        (request.auth.token.email == 'armanmandal9098@gmail.com' && request.auth.token.email_verified == true)
+      );
+    }
+
+    function isValidLanguage(lang) {
+      return lang in ['english', 'bengali', 'hindi'];
+    }
+
+    function isValidPlan(plan) {
+      return plan in ['free', 'basic', 'gold', 'premium'];
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'name', 'email', 'activePlan', 'preferredLanguage', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'name', 'email', 'photoUrl', 'activePlan', 'subscriptionExpiry',
+          'preferredLanguage', 'readingTheme', 'readingFontSize', 'notificationsEnabled',
+          'dailyGoalMinutes', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && isValidPlan(data.activePlan)
+        && isValidLanguage(data.preferredLanguage)
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() <= 64
+        && (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 1000))
+        && (!('subscriptionExpiry' in data) || (data.subscriptionExpiry is string && data.subscriptionExpiry.size() <= 64))
+        && (!('readingTheme' in data) || (data.readingTheme in ['dark', 'sepia', 'light']))
+        && (!('readingFontSize' in data) || (data.readingFontSize is number && data.readingFontSize >= 12 && data.readingFontSize <= 32))
+        && (!('notificationsEnabled' in data) || (data.notificationsEnabled is bool))
+        && (!('dailyGoalMinutes' in data) || (data.dailyGoalMinutes is number && data.dailyGoalMinutes >= 5 && data.dailyGoalMinutes <= 480));
+    }
+
+    function isValidBook(data) {
+      return data.keys().hasAll(['id', 'title', 'author', 'description', 'language', 'category', 'contentType', 'accessTier', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'title', 'subtitle', 'author', 'narrator', 'description', 'language',
+          'category', 'contentType', 'accessTier', 'status', 'coverUrl', 'coverPalette',
+          'durationSeconds', 'ebookFormat', 'ebookMediaId', 'featured', 'editorsPick',
+          'trending', 'shortStory', 'kidsZone', 'sleepStory', 'dailyDiscovery',
+          'licenseHolder', 'licenseType', 'licenseExpiry', 'publishedYear',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.author is string && data.author.size() >= 1 && data.author.size() <= 150
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 4000
+        && isValidLanguage(data.language)
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 100
+        && data.contentType in ['audiobook', 'ebook', 'both']
+        && isValidPlan(data.accessTier)
+        && data.status in ['draft', 'published', 'unpublished', 'archived']
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() <= 64
+        && (!('subtitle' in data) || (data.subtitle is string && data.subtitle.size() <= 300))
+        && (!('narrator' in data) || (data.narrator is string && data.narrator.size() <= 150))
+        && (!('coverUrl' in data) || (data.coverUrl is string && data.coverUrl.size() <= 1000))
+        && (!('coverPalette' in data) || (data.coverPalette is string && data.coverPalette.size() <= 40))
+        && (!('durationSeconds' in data) || (data.durationSeconds is number && data.durationSeconds >= 0 && data.durationSeconds <= 864000))
+        && (!('ebookFormat' in data) || (data.ebookFormat in ['epub', 'pdf', 'builtin', 'none']))
+        && (!('ebookMediaId' in data) || (data.ebookMediaId is string && data.ebookMediaId.size() <= 300))
+        && (!('featured' in data) || data.featured is bool)
+        && (!('editorsPick' in data) || data.editorsPick is bool)
+        && (!('trending' in data) || data.trending is bool)
+        && (!('shortStory' in data) || data.shortStory is bool)
+        && (!('kidsZone' in data) || data.kidsZone is bool)
+        && (!('sleepStory' in data) || data.sleepStory is bool)
+        && (!('dailyDiscovery' in data) || data.dailyDiscovery is bool)
+        && (!('licenseHolder' in data) || (data.licenseHolder is string && data.licenseHolder.size() <= 200))
+        && (!('licenseType' in data) || (data.licenseType in ['demo_public_domain', 'demo_original', 'commercial_licensed']))
+        && (!('licenseExpiry' in data) || (data.licenseExpiry is string && data.licenseExpiry.size() <= 64))
+        && (!('publishedYear' in data) || (data.publishedYear is number && data.publishedYear >= 1000 && data.publishedYear <= 2100))
+        && (!('createdBy' in data) || (data.createdBy is string && data.createdBy.size() <= 128));
+    }
+
+    function isValidChapter(data, bookId) {
+      return data.keys().hasAll(['id', 'bookId', 'orderIndex', 'title', 'durationSeconds'])
+        && data.keys().hasOnly(['id', 'bookId', 'orderIndex', 'title', 'durationSeconds', 'audioMediaId', 'textContent'])
+        && isValidId(data.id)
+        && data.bookId == bookId
+        && data.orderIndex is number && data.orderIndex >= 0 && data.orderIndex <= 500
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.durationSeconds is number && data.durationSeconds >= 0 && data.durationSeconds <= 86400
+        && (!('audioMediaId' in data) || (data.audioMediaId is string && data.audioMediaId.size() <= 300))
+        && (!('textContent' in data) || (data.textContent is string && data.textContent.size() <= 40000));
+    }
+
+    function isValidCategory(data, categoryId) {
+      return data.keys().hasAll(['id', 'language', 'name', 'orderIndex'])
+        && data.keys().hasOnly(['id', 'language', 'name', 'orderIndex'])
+        && data.id == categoryId
+        && isValidLanguage(data.language)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.orderIndex is number && data.orderIndex >= 0 && data.orderIndex <= 200;
+    }
+
+    function isValidPlanDoc(data, planId) {
+      return data.keys().hasAll(['id', 'name', 'priceInr', 'recommended', 'features', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'priceInr', 'tagline', 'recommended', 'features', 'updatedAt'])
+        && data.id == planId
+        && planId in ['basic', 'gold', 'premium']
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 60
+        && data.priceInr is number && data.priceInr >= 1 && data.priceInr <= 50000
+        && (!('tagline' in data) || (data.tagline is string && data.tagline.size() <= 200))
+        && data.recommended is bool
+        && data.features is list && data.features.size() >= 1 && data.features.size() <= 12
+        && data.features[0] is string
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    function isValidHomepageSection(data, sectionId) {
+      return data.keys().hasAll(['id', 'title', 'filterKey', 'enabled', 'orderIndex'])
+        && data.keys().hasOnly(['id', 'title', 'subtitle', 'filterKey', 'enabled', 'orderIndex'])
+        && data.id == sectionId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && (!('subtitle' in data) || (data.subtitle is string && data.subtitle.size() <= 200))
+        && data.filterKey is string && data.filterKey.size() >= 1 && data.filterKey.size() <= 60
+        && data.enabled is bool
+        && data.orderIndex is number && data.orderIndex >= 0 && data.orderIndex <= 100;
+    }
+
+    function isValidLibraryItem(data, bookId) {
+      return data.keys().hasAll(['bookId', 'inLibrary', 'isFavourite', 'isDownloaded', 'updatedAt'])
+        && data.keys().hasOnly(['bookId', 'inLibrary', 'isFavourite', 'isDownloaded', 'updatedAt'])
+        && data.bookId == bookId
+        && data.inLibrary is bool
+        && data.isFavourite is bool
+        && data.isDownloaded is bool
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    function isValidListeningProgress(data, bookId) {
+      return data.keys().hasAll(['bookId', 'chapterIndex', 'positionSeconds', 'durationSeconds', 'updatedAt'])
+        && data.keys().hasOnly(['bookId', 'chapterIndex', 'positionSeconds', 'durationSeconds', 'playbackRate', 'completed', 'updatedAt'])
+        && data.bookId == bookId
+        && data.chapterIndex is number && data.chapterIndex >= 0 && data.chapterIndex <= 500
+        && data.positionSeconds is number && data.positionSeconds >= 0 && data.positionSeconds <= 86400
+        && data.durationSeconds is number && data.durationSeconds >= 0 && data.durationSeconds <= 86400
+        && (!('playbackRate' in data) || (data.playbackRate is number && data.playbackRate >= 0.5 && data.playbackRate <= 2.5))
+        && (!('completed' in data) || data.completed is bool)
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    function isValidReadingProgress(data, bookId) {
+      return data.keys().hasAll(['bookId', 'chapterIndex', 'progressPercent', 'updatedAt'])
+        && data.keys().hasOnly(['bookId', 'chapterIndex', 'locationRef', 'progressPercent', 'completed', 'updatedAt'])
+        && data.bookId == bookId
+        && data.chapterIndex is number && data.chapterIndex >= 0 && data.chapterIndex <= 500
+        && data.progressPercent is number && data.progressPercent >= 0 && data.progressPercent <= 100
+        && (!('locationRef' in data) || (data.locationRef is string && data.locationRef.size() <= 500))
+        && (!('completed' in data) || data.completed is bool)
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    function isValidBookmark(data, bookmarkId) {
+      return data.keys().hasAll(['id', 'bookId', 'mediaType', 'chapterIndex', 'label', 'createdAt'])
+        && data.keys().hasOnly(['id', 'bookId', 'mediaType', 'chapterIndex', 'positionSeconds', 'locationRef', 'label', 'createdAt'])
+        && data.id == bookmarkId
+        && isValidId(data.bookId)
+        && data.mediaType in ['audiobook', 'ebook']
+        && data.chapterIndex is number && data.chapterIndex >= 0 && data.chapterIndex <= 500
+        && (!('positionSeconds' in data) || (data.positionSeconds is number && data.positionSeconds >= 0 && data.positionSeconds <= 86400))
+        && (!('locationRef' in data) || (data.locationRef is string && data.locationRef.size() <= 500))
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 240
+        && data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    function isValidReview(data, userId) {
+      return data.keys().hasAll(['userId', 'userName', 'rating', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'userName', 'rating', 'comment', 'createdAt'])
+        && data.userId == userId
+        && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 100
+        && data.rating is number && data.rating >= 1 && data.rating <= 5
+        && (!('comment' in data) || (data.comment is string && data.comment.size() <= 1000))
+        && data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    function isValidContactMessage(data, msgId) {
+      return data.keys().hasAll(['id', 'userId', 'name', 'email', 'subject', 'message', 'status', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'name', 'email', 'subject', 'message', 'status', 'createdAt'])
+        && data.id == msgId
+        && data.userId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 200
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 2000
+        && data.status in ['open', 'resolved']
+        && data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    // Users collection with strict PII protection & no self-assigned paid plans
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && incoming().activePlan == 'free';
+      allow update: if isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && (
+          isAdmin() || (
+            isOwner(userId)
+            && incoming().activePlan == existing().activePlan
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'photoUrl', 'preferredLanguage', 'readingTheme',
+              'readingFontSize', 'notificationsEnabled', 'dailyGoalMinutes', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+
+      match /library/{bookId} {
+        allow get: if isValidId(userId) && isValidId(bookId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create, update: if isValidId(userId) && isValidId(bookId) && isOwner(userId) && isValidLibraryItem(incoming(), bookId);
+        allow delete: if isValidId(userId) && isValidId(bookId) && isOwner(userId);
+      }
+
+      match /listening_progress/{bookId} {
+        allow get: if isValidId(userId) && isValidId(bookId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create, update: if isValidId(userId) && isValidId(bookId) && isOwner(userId) && isValidListeningProgress(incoming(), bookId);
+        allow delete: if isValidId(userId) && isValidId(bookId) && isOwner(userId);
+      }
+
+      match /reading_progress/{bookId} {
+        allow get: if isValidId(userId) && isValidId(bookId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create, update: if isValidId(userId) && isValidId(bookId) && isOwner(userId) && isValidReadingProgress(incoming(), bookId);
+        allow delete: if isValidId(userId) && isValidId(bookId) && isOwner(userId);
+      }
+
+      match /bookmarks/{bookmarkId} {
+        allow get: if isValidId(userId) && isValidId(bookmarkId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create, update: if isValidId(userId) && isValidId(bookmarkId) && isOwner(userId) && isValidBookmark(incoming(), bookmarkId);
+        allow delete: if isValidId(userId) && isValidId(bookmarkId) && isOwner(userId);
+      }
+
+      match /notifications/{notificationId} {
+        allow get: if isValidId(userId) && isValidId(notificationId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow create, delete: if isValidId(userId) && isValidId(notificationId) && isAdmin();
+        allow update: if isValidId(userId) && isValidId(notificationId) && (
+          isAdmin() || (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['read']))
+        );
+      }
+    }
+
+    // Separate Admin RBAC table
+    match /admin_users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Master catalogue — published books visible publicly, drafts/unpublished restricted to Admin Studio
+    match /books/{bookId} {
+      allow get: if isValidId(bookId) && (existing().status == 'published' || isAdmin());
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isValidId(bookId) && isAdmin() && isValidBook(incoming()) && incoming().id == bookId;
+      allow update: if isValidId(bookId) && isAdmin() && isValidBook(incoming()) && incoming().id == existing().id && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(bookId) && isAdmin();
+
+      match /chapters/{chapterId} {
+        allow get: if isValidId(bookId) && isValidId(chapterId) && (
+          get(/databases/$(database)/documents/books/$(bookId)).data.status == 'published' || isAdmin()
+        );
+        allow list: if isValidId(bookId) && (
+          get(/databases/$(database)/documents/books/$(bookId)).data.status == 'published' || isAdmin()
+        );
+        allow create, update: if isValidId(bookId) && isValidId(chapterId) && isAdmin() && isValidChapter(incoming(), bookId);
+        allow delete: if isValidId(bookId) && isValidId(chapterId) && isAdmin();
+      }
+
+      match /reviews/{reviewId} {
+        allow get: if isValidId(bookId) && isValidId(reviewId) && (
+          get(/databases/$(database)/documents/books/$(bookId)).data.status == 'published' || isAdmin()
+        );
+        allow list: if isValidId(bookId) && (
+          get(/databases/$(database)/documents/books/$(bookId)).data.status == 'published' || isAdmin()
+        );
+        allow create, update: if isValidId(bookId) && isValidId(reviewId) && isOwner(reviewId) && isValidReview(incoming(), reviewId);
+        allow delete: if isValidId(bookId) && isValidId(reviewId) && (isOwner(reviewId) || isAdmin());
+      }
+    }
+
+    // Categories, Subscription Plans, Homepage Sections — public read, admin-only write
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if true;
+      allow create, update: if isValidId(categoryId) && isAdmin() && isValidCategory(incoming(), categoryId);
+      allow delete: if isValidId(categoryId) && isAdmin();
+    }
+
+    match /plans/{planId} {
+      allow get: if isValidId(planId);
+      allow list: if true;
+      allow create, update: if isValidId(planId) && isAdmin() && isValidPlanDoc(incoming(), planId);
+      allow delete: if isValidId(planId) && isAdmin();
+    }
+
+    match /homepage_sections/{sectionId} {
+      allow get: if isValidId(sectionId);
+      allow list: if true;
+      allow create, update: if isValidId(sectionId) && isAdmin() && isValidHomepageSection(incoming(), sectionId);
+      allow delete: if isValidId(sectionId) && isAdmin();
+    }
+
+    // Payments — strictly scoped to owner or Admin
+    match /payments/{paymentId} {
+      allow get: if isValidId(paymentId) && (isOwner(existing().userId) || isAdmin());
+      allow list: if (isSignedIn() && resource.data.userId == request.auth.uid) || isAdmin();
+      allow create, update, delete: if isValidId(paymentId) && isAdmin();
+    }
+
+    // Support / Contact Messages
+    match /contact_messages/{messageId} {
+      allow get: if isValidId(messageId) && (isOwner(existing().userId) || isAdmin());
+      allow list: if (isSignedIn() && resource.data.userId == request.auth.uid) || isAdmin();
+      allow create: if isValidId(messageId) && isSignedIn() && isValidContactMessage(incoming(), messageId) && incoming().status == 'open';
+      allow update, delete: if isValidId(messageId) && isAdmin();
+    }
+  }
+}

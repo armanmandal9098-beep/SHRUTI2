@@ -1,0 +1,311 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Registered SHRUTI listener and reader profile with preferences and active subscription state.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "photoUrl": { "type": "string", "maxLength": 1000 },
+        "activePlan": { "type": "string", "enum": ["free", "basic", "gold", "premium"] },
+        "subscriptionExpiry": { "type": "string", "maxLength": 64 },
+        "preferredLanguage": { "type": "string", "enum": ["english", "bengali", "hindi"] },
+        "readingTheme": { "type": "string", "enum": ["dark", "sepia", "light"] },
+        "readingFontSize": { "type": "number" },
+        "notificationsEnabled": { "type": "boolean" },
+        "dailyGoalMinutes": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "email", "activePlan", "preferredLanguage", "createdAt", "updatedAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized administrator account for the separate SHRUTI Admin Upload Studio.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "role": { "type": "string", "enum": ["super_admin", "editor"] },
+        "addedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    },
+    "Book": {
+      "title": "Book",
+      "description": "Master catalogue item for an audiobook or eBook isolated strictly by language.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "subtitle": { "type": "string", "maxLength": 300 },
+        "author": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "narrator": { "type": "string", "maxLength": 150 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "language": { "type": "string", "enum": ["english", "bengali", "hindi"] },
+        "category": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "contentType": { "type": "string", "enum": ["audiobook", "ebook", "both"] },
+        "accessTier": { "type": "string", "enum": ["free", "basic", "gold", "premium"] },
+        "status": { "type": "string", "enum": ["draft", "published", "unpublished", "archived"] },
+        "coverUrl": { "type": "string", "maxLength": 1000 },
+        "coverPalette": { "type": "string", "maxLength": 40 },
+        "durationSeconds": { "type": "number" },
+        "ebookFormat": { "type": "string", "enum": ["epub", "pdf", "builtin", "none"] },
+        "ebookMediaId": { "type": "string", "maxLength": 300 },
+        "featured": { "type": "boolean" },
+        "editorsPick": { "type": "boolean" },
+        "trending": { "type": "boolean" },
+        "shortStory": { "type": "boolean" },
+        "kidsZone": { "type": "boolean" },
+        "sleepStory": { "type": "boolean" },
+        "dailyDiscovery": { "type": "boolean" },
+        "licenseHolder": { "type": "string", "maxLength": 200 },
+        "licenseType": { "type": "string", "enum": ["demo_public_domain", "demo_original", "commercial_licensed"] },
+        "licenseExpiry": { "type": "string", "maxLength": 64 },
+        "publishedYear": { "type": "number" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "author", "description", "language", "category", "contentType", "accessTier", "status", "createdAt", "updatedAt"]
+    },
+    "Chapter": {
+      "title": "Chapter",
+      "description": "Individual chapter belonging to an audiobook or eBook.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bookId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderIndex": { "type": "number" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "durationSeconds": { "type": "number" },
+        "audioMediaId": { "type": "string", "maxLength": 300 },
+        "textContent": { "type": "string", "maxLength": 40000 }
+      },
+      "required": ["id", "bookId", "orderIndex", "title", "durationSeconds"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Language-isolated category definition.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "language": { "type": "string", "enum": ["english", "bengali", "hindi"] },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "orderIndex": { "type": "number" }
+      },
+      "required": ["id", "language", "name", "orderIndex"]
+    },
+    "SubscriptionPlan": {
+      "title": "SubscriptionPlan",
+      "description": "Admin-configurable subscription plan pricing and benefits.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "enum": ["basic", "gold", "premium"] },
+        "name": { "type": "string", "maxLength": 60 },
+        "priceInr": { "type": "number" },
+        "tagline": { "type": "string", "maxLength": 200 },
+        "recommended": { "type": "boolean" },
+        "features": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "priceInr", "recommended", "features", "updatedAt"]
+    },
+    "LibraryItem": {
+      "title": "LibraryItem",
+      "description": "User's personal library, favourites, and download status for a book.",
+      "type": "object",
+      "properties": {
+        "bookId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "inLibrary": { "type": "boolean" },
+        "isFavourite": { "type": "boolean" },
+        "isDownloaded": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["bookId", "inLibrary", "isFavourite", "isDownloaded", "updatedAt"]
+    },
+    "ListeningProgress": {
+      "title": "ListeningProgress",
+      "description": "Cross-device synced audiobook playback progress.",
+      "type": "object",
+      "properties": {
+        "bookId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "chapterIndex": { "type": "number" },
+        "positionSeconds": { "type": "number" },
+        "durationSeconds": { "type": "number" },
+        "playbackRate": { "type": "number" },
+        "completed": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["bookId", "chapterIndex", "positionSeconds", "durationSeconds", "updatedAt"]
+    },
+    "ReadingProgress": {
+      "title": "ReadingProgress",
+      "description": "Cross-device synced eBook reading progress.",
+      "type": "object",
+      "properties": {
+        "bookId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "chapterIndex": { "type": "number" },
+        "locationRef": { "type": "string", "maxLength": 500 },
+        "progressPercent": { "type": "number" },
+        "completed": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["bookId", "chapterIndex", "progressPercent", "updatedAt"]
+    },
+    "Bookmark": {
+      "title": "Bookmark",
+      "description": "Saved timestamp or page bookmark in an audiobook or eBook.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bookId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mediaType": { "type": "string", "enum": ["audiobook", "ebook"] },
+        "chapterIndex": { "type": "number" },
+        "positionSeconds": { "type": "number" },
+        "locationRef": { "type": "string", "maxLength": 500 },
+        "label": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "bookId", "mediaType", "chapterIndex", "label", "createdAt"]
+    },
+    "PaymentRecord": {
+      "title": "PaymentRecord",
+      "description": "Verified Razorpay subscription payment record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "planId": { "type": "string", "enum": ["basic", "gold", "premium"] },
+        "amountInr": { "type": "number" },
+        "razorpayOrderId": { "type": "string", "maxLength": 128 },
+        "razorpayPaymentId": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["verified", "cancelled", "refunded"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "planId", "amountInr", "razorpayOrderId", "razorpayPaymentId", "status", "createdAt"]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "User feedback and rating on a book.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "rating": { "type": "number" },
+        "comment": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userName", "rating", "createdAt"]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Customer help and support inquiry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["open", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "name", "email", "subject", "message", "status", "createdAt"]
+    },
+    "NotificationItem": {
+      "title": "NotificationItem",
+      "description": "New release and account notification for a user.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "bookId": { "type": "string", "maxLength": 128 },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "body", "read", "createdAt"]
+    },
+    "HomepageSection": {
+      "title": "HomepageSection",
+      "description": "Admin-managed homepage curated rail configuration.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "subtitle": { "type": "string", "maxLength": 200 },
+        "filterKey": { "type": "string", "maxLength": 60 },
+        "enabled": { "type": "boolean" },
+        "orderIndex": { "type": "number" }
+      },
+      "required": ["id", "title", "filterKey", "enabled", "orderIndex"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profiles with PII isolation."
+    },
+    "/admin_users/{userId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Role-based access control list for Admin Upload Studio."
+    },
+    "/books/{bookId}": {
+      "schema": { "$ref": "#/entities/Book" },
+      "description": "Master catalogue of audiobooks and eBooks separated by language."
+    },
+    "/books/{bookId}/chapters/{chapterId}": {
+      "schema": { "$ref": "#/entities/Chapter" },
+      "description": "Chapters inside a book."
+    },
+    "/books/{bookId}/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "User ratings and reviews for a book."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Language-specific category taxonomy."
+    },
+    "/plans/{planId}": {
+      "schema": { "$ref": "#/entities/SubscriptionPlan" },
+      "description": "Subscription plans configured by admin."
+    },
+    "/homepage_sections/{sectionId}": {
+      "schema": { "$ref": "#/entities/HomepageSection" },
+      "description": "Homepage curated sections managed by admin."
+    },
+    "/users/{userId}/library/{bookId}": {
+      "schema": { "$ref": "#/entities/LibraryItem" },
+      "description": "Personal library, favourites, and downloads per user."
+    },
+    "/users/{userId}/listening_progress/{bookId}": {
+      "schema": { "$ref": "#/entities/ListeningProgress" },
+      "description": "Synced audiobook playback position per user."
+    },
+    "/users/{userId}/reading_progress/{bookId}": {
+      "schema": { "$ref": "#/entities/ReadingProgress" },
+      "description": "Synced eBook reading progress per user."
+    },
+    "/users/{userId}/bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/Bookmark" },
+      "description": "Bookmarks saved by the user."
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/NotificationItem" },
+      "description": "User notifications."
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/PaymentRecord" },
+      "description": "Subscription payment records."
+    },
+    "/contact_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "Support inquiries from users."
+    }
+  }
+}

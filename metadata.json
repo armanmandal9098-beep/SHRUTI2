@@ -1,0 +1,6 @@
+{
+  "name": "SHRUTI",
+  "description": "Every Story Has a Voice — Premium audiobook and eBook streaming across English, Bengali, and Hindi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
